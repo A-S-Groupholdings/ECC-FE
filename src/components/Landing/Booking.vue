@@ -474,7 +474,7 @@
                   v-if="displayTimeSlots.length === 0"
                   class="p-6 text-center text-gray-500 text-sm"
                 >
-                  No available slots for this date.
+                  {{ slotsMessage || "No available slots for this date." }}
                 </div>
 
                 <div
@@ -1321,6 +1321,7 @@
 
   const timeSlots = ref([]);
   const isLoadingSlots = ref(false);
+  const slotsMessage = ref("");
 
   function getAustraliaDateString() {
     return new Date().toLocaleDateString("en-CA", {
@@ -1356,16 +1357,14 @@
   async function fetchBookingSlots() {
     if (!booking.value.date || !booking.value.lane) return;
     isLoadingSlots.value = true;
+    slotsMessage.value = "";
     try {
       const response = await GetBookingSlots(
         booking.value.date,
         booking.value.lane,
       );
-      if (response.isSuccess) {
-        timeSlots.value = response.value || [];
-      } else {
-        timeSlots.value = [];
-      }
+      timeSlots.value = response.isSuccess ? response.value || [] : [];
+      slotsMessage.value = response.userMessage || response.errorMessage || "";
     } catch (error) {
       console.error("Error fetching booking slots:", error);
       timeSlots.value = [];
@@ -1837,6 +1836,7 @@
     registrationError.value = "";
     bookingError.value = "";
     timeSlots.value = [];
+    slotsMessage.value = "";
     centerSwitchNotice.value = "";
     slotCache.clear();
     closeCenterSwitch();
