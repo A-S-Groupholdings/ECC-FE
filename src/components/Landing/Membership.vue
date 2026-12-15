@@ -249,7 +249,10 @@
         </div>
       </div>
       <!-- term&condtion -->
-      <section class="mt-16 mb-12">
+      <section
+        id="membership-terms"
+        class="mt-16 mb-12 scroll-mt-8"
+      >
         <div class="text-center mb-8">
           <h2 class="text-2xl sm:text-3xl font-bold text-[#1a3a35]">
             ECC Membership Terms &amp; Conditions
@@ -429,22 +432,11 @@
               <ul
                 class="list-disc list-inside text-sm text-gray-600 space-y-1.5"
               >
-                <li>
-                  All bookings must be made through the official Member booking
-                  system. (Not Lane Booking System)
-                </li>
-                <li>Members can only make bookings up to 2 days in advance.</li>
-                <li>
-                  Lane and equipment use is subject to availability and centre
-                  guidelines.
-                </li>
-                <li>
-                  The centre reserves the right to update or adjust these terms
-                  with prior notice.
-                </li>
-                <li>
-                  This membership is exclusively for individuals and does not
-                  apply to coaches.
+                <li
+                  v-for="(note, index) in importantNotes"
+                  :key="index"
+                >
+                  {{ note }}
                 </li>
               </ul>
             </div>
@@ -456,22 +448,20 @@
               <ul
                 class="list-disc list-inside text-sm text-gray-600 space-y-1.5"
               >
-                <li>
-                  Weekly memberships are subject to a minimum membership period
-                  of 2 weeks.
-                </li>
-                <li>
-                  Monthly memberships are subject to a minimum membership period
-                  of 1 month.
+                <li
+                  v-for="(policy, index) in cancellationPolicy"
+                  :key="index"
+                >
+                  {{ policy }}
                 </li>
                 <li>
                   If you wish to cancel your membership after the applicable
                   minimum membership period has been completed, you must provide
                   written notice by email to
                   <a
-                    href="mailto:info@elitecricketcentre.com.au"
+                    :href="`mailto:${cancellationEmail}`"
                     class="font-semibold text-[#1a3a35] hover:underline"
-                    >info@elitecricketcentre.com.au</a
+                    >{{ cancellationEmail }}</a
                   >.
                 </li>
               </ul>
@@ -573,7 +563,7 @@
             </p>
           </div>
           <button
-            @click="proceedToPayment"
+            @click="openTermsModal"
             class="w-full sm:w-auto bg-[#1a3a35] text-white px-8 py-3 rounded-xl font-semibold hover:bg-[#2a4a45] transition-colors text-sm"
           >
             Continue to Payment
@@ -586,6 +576,92 @@
         v-if="selectedId"
         class="h-24"
       ></div>
+
+      <!-- Terms Agreement Modal -->
+      <div
+        v-if="showTermsModal"
+        class="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
+        @click.self="disagreeTerms"
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="terms-modal-title"
+          class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col"
+        >
+          <div class="px-6 pt-6 pb-4 border-b border-gray-100">
+            <h2
+              id="terms-modal-title"
+              class="text-lg sm:text-xl font-bold text-[#1a3a35]"
+            >
+              Before you continue
+            </h2>
+            <p class="text-sm text-gray-500 mt-1">
+              Please read and agree to the following terms for
+              <span class="font-semibold text-[#1a3a35]">{{
+                selectedMembership?.name
+              }}</span
+              >.
+            </p>
+          </div>
+
+          <div class="px-6 py-5 overflow-y-auto space-y-5">
+            <div>
+              <h3 class="text-sm font-bold text-[#1a3a35] mb-2">
+                Important Notes
+              </h3>
+              <ul class="list-disc pl-5 text-sm text-gray-600 space-y-1.5">
+                <li
+                  v-for="(note, index) in importantNotes"
+                  :key="index"
+                >
+                  {{ note }}
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-[#1a3a35] mb-2">
+                Membership Cancellation Policy
+              </h3>
+              <ul class="list-disc pl-5 text-sm text-gray-600 space-y-1.5">
+                <li
+                  v-for="(policy, index) in cancellationPolicy"
+                  :key="index"
+                >
+                  {{ policy }}
+                </li>
+                <li>
+                  If you wish to cancel your membership after the applicable
+                  minimum membership period has been completed, you must provide
+                  written notice by email to
+                  <a
+                    :href="`mailto:${cancellationEmail}`"
+                    class="font-semibold text-[#1a3a35] hover:underline"
+                    >{{ cancellationEmail }}</a
+                  >.
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div
+            class="px-6 py-4 border-t border-gray-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-3"
+          >
+            <button
+              @click="disagreeTerms"
+              class="w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-semibold border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors"
+            >
+              Disagree
+            </button>
+            <button
+              @click="agreeTerms"
+              class="w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-semibold bg-[#1a3a35] text-white hover:bg-[#2a4a45] transition-colors"
+            >
+              I Agree &amp; Continue
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -599,6 +675,22 @@
   const memberships = ref([]);
   const isLoading = ref(true);
   const selectedId = ref(null);
+  const showTermsModal = ref(false);
+
+  const importantNotes = [
+    "All bookings must be made through the official Member booking system. (Not Lane Booking System)",
+    "Members can only make bookings up to 2 days in advance.",
+    "Lane and equipment use is subject to availability and centre guidelines.",
+    "The centre reserves the right to update or adjust these terms with prior notice.",
+    "This membership is exclusively for individuals and does not apply to coaches.",
+  ];
+
+  const cancellationPolicy = [
+    "Weekly memberships are subject to a minimum membership period of 2 weeks.",
+    "Monthly memberships are subject to a minimum membership period of 1 month.",
+  ];
+
+  const cancellationEmail = "info@elitecricketcentre.com.au";
 
   const membershipFees = [
     {
@@ -705,7 +797,7 @@
     selectedId.value = id;
   }
 
-  function proceedToPayment() {
+  function openTermsModal() {
     if (!selectedId.value) return;
     const user = currentUser.value;
     if (!user || !user.id) {
@@ -717,8 +809,17 @@
       alert("You already have this membership.");
       return;
     }
+    showTermsModal.value = true;
+  }
+
+  function disagreeTerms() {
+    showTermsModal.value = false;
+  }
+
+  function agreeTerms() {
+    showTermsModal.value = false;
     router.push(
-      `/member/payment?membership=${selectedId.value}&userId=${user.id}`,
+      `/member/payment?membership=${selectedId.value}&userId=${currentUser.value.id}`,
     );
   }
 
